@@ -1,0 +1,5 @@
+# macOS 系统文件
+.DS_Store
+
+# 临时 AI 工作目录（仅保存在本地，不上传 GitHub）
+ai_tmp/
