@@ -37,3 +37,18 @@ python3 recalc_lt1_prm.py 20261128 20261214 --apply   # 备份后替换 PRM
 - 只改 PRM，不滤波、不替换 LED、不跑 `p2p_processing`；LED 平滑交给 `py_gmtsar_led_filter_lt.py`
 
 两个脚本的正常组合：先用 `py_gmtsar_led_filter_lt.py raw/20261128.LED raw/20261128_smooth.LED` 生成平滑轨道 → 替换/改回原地名 → 再 `recalc_lt1_prm.py 20261128 --apply` → 然后才 `p2p_processing` 做配准。
+## lt1_sampling.sh —— 两景采样率不一致时重采样 SLC
+
+主从影像的采样率（方位向 PRF、距离向 `rng_samp_rate`）不一致时，按较大值在副本上重采样，避免 GMTSAR 直接覆盖 `raw/` 里的原始 SLC/PRM。默认只预览。
+
+```bash
+cd raw/
+bash lt1_sampling.sh 20261128 20261214           # 预览：只打印两边采样率和将执行的命令
+bash lt1_sampling.sh 20261128 20261214 --run     # 实际重采样，结果写到 sampled/
+```
+
+- 从两个 PRM 读 `PRF` 与 `rng_samp_rate`；同一参数在 PRM 里重复出现时值必须一致，小数会去掉末尾零再比较
+- 两景完全一致就直接退出（P7 就是这种情况）；不一致则各自取较大值为目标
+- `--run` 时先 `mkdir sampled`（已存在就停止，不覆盖上次结果），只把没达到目标的日期 `cp` PRM/SLC 到 `sampled/`，在那里跑 GMTSAR 的 `samp_slc.csh <date> <PRF> <fs>`
+- 输出用 `num_lines × num_rng_bins × 4` 字节校验 SLC 大小（LT-1 复数短整型），尺寸不符立刻报错，防止拿到半成品
+- 原始 `raw/` 文件全程不动
